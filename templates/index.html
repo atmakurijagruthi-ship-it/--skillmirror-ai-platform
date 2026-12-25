@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <meta
+    name="description"
+    content="SkillMirror is an AI-powered personal skill development coach built to help you practice, reflect, and grow with purpose."
+  />
+  <title>SkillMirror — AI-Powered Personal Skill Development Coach</title>
+
+  <!-- Modern Typography (with graceful system fallbacks) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <!-- Subtle Ambient Background Lighting -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-indigo"></div>
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-violet"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- Navigation Bar -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand" aria-label="SkillMirror Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="3.5" width="7.5" height="17" rx="3.75" stroke="currentColor" stroke-width="2" />
+            <rect x="14" y="3.5" width="7.5" height="17" rx="3.75" stroke="url(#mirrorGrad)" stroke-width="2" />
+            <line x1="12" y1="2" x2="12" y2="22" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="2 2" />
+            <defs>
+              <linearGradient id="mirrorGrad" x1="14" y1="3.5" x2="21.5" y2="20.5" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#22d3ee" />
+                <stop offset="1" stop-color="#a855f7" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-text">Skill<span class="brand-accent">Mirror</span></span>
+      </a>
+
+      <nav class="nav-links" id="nav-links" aria-label="Main navigation">
+        <a href="#home" class="nav-link active">Home</a>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">Dashboard</a>
+        <a href="#about" class="nav-link">About</a>
+        {% if current_user %}
+        <a href="{{ url_for('auth.profile') }}" class="nav-link">Profile</a>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-secondary nav-cta">Log Out</a>
+        {% else %}
+        <a href="{{ url_for('auth.login') }}" class="nav-link">Log In</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-primary nav-cta">Sign Up</a>
+        {% endif %}
+      </nav>
+
+      <button
+        class="nav-toggle"
+        id="nav-toggle"
+        type="button"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+        aria-controls="nav-links"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="hero-badge fade-in-up">
+            <span class="badge-dot" aria-hidden="true"></span>
+            AI-Powered Personal Skill Development Coach
+          </div>
+
+          <h1 class="hero-title fade-in-up delay-1">
+            Practice smarter.<br />
+            <span class="gradient-text">See your growth</span><br />
+            clearly.
+          </h1>
+
+          <p class="hero-subtitle fade-in-up delay-2">
+            SkillMirror is a focused coaching workspace designed to help you rehearse
+            real-world skills, reflect on your delivery, and build confidence through
+            structured practice sessions.
+          </p>
+
+          <div class="hero-actions fade-in-up delay-3">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-lg btn-primary btn-glow">
+              Get Started
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+            <a href="#about" class="btn btn-lg btn-secondary">
+              Explore About
+            </a>
+          </div>
+        </div>
+
+        <!-- Clean Conceptual Workflow Preview (no fake AI data) -->
+        <div class="hero-visual fade-in-up delay-2" aria-label="SkillMirror workflow preview">
+          <div class="preview-card glass-panel">
+            <div class="preview-topbar">
+              <div class="window-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <span class="preview-label">SkillMirror Studio</span>
+              <span class="preview-pill">Stage 1 Preview</span>
+            </div>
+
+            <div class="preview-body">
+              <div class="mirror-emblem">
+                <div class="mirror-ring ring-outer"></div>
+                <div class="mirror-ring ring-inner"></div>
+                <div class="mirror-core">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" stroke="currentColor" stroke-width="1.8" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                  </svg>
+                </div>
+              </div>
+
+              <div class="workflow-steps">
+                <div class="workflow-item">
+                  <span class="workflow-index">01</span>
+                  <div class="workflow-copy">
+                    <strong>Choose Your Focus</strong>
+                    <span>Select a communication or interview skill to rehearse.</span>
+                  </div>
+                </div>
+                <div class="workflow-item">
+                  <span class="workflow-index">02</span>
+                  <div class="workflow-copy">
+                    <strong>Record Practice</strong>
+                    <span>Capture your response in a calm, distraction-free space.</span>
+                  </div>
+                </div>
+                <div class="workflow-item">
+                  <span class="workflow-index">03</span>
+                  <div class="workflow-copy">
+                    <strong>Guided Reflection</strong>
+                    <span>Upcoming coaching modules turn sessions into clear next steps.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="section about-section" id="about">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-eyebrow">About SkillMirror</span>
+          <h2 class="section-title">A calm space built for deliberate improvement</h2>
+          <p class="section-description">
+            Great communication and professional skills are built through consistent
+            repetition and honest self-reflection. SkillMirror brings your practice
+            sessions and future coaching insights together under one clean workflow.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card glass-panel reveal">
+            <div class="feature-icon icon-indigo" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+                <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8" />
+                <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+              </svg>
+            </div>
+            <h3>Focused Practice</h3>
+            <p>
+              Organize every session around a single skill goal—whether preparing for
+              interviews, presentations, or everyday team discussions.
+            </p>
+          </article>
+
+          <article class="feature-card glass-panel reveal">
+            <div class="feature-icon icon-cyan" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M4 17l5-5 4 4 7-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M16 8h4v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <h3>Structured Tracking</h3>
+            <p>
+              Powered by a lightweight Flask and SQLite backend designed to keep your
+              practice history organized and ready as the project expands.
+            </p>
+          </article>
+
+          <article class="feature-card glass-panel reveal">
+            <div class="feature-icon icon-violet" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <h3>Ready for Real AI Coaching</h3>
+            <p>
+              Built with clean separation between frontend UI and server-side config,
+              so real AI coaching services can be integrated securely in upcoming stages.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Call to Action -->
+    <section class="section cta-section">
+      <div class="container">
+        <div class="cta-banner glass-panel reveal">
+          <div>
+            <h2>Ready to explore SkillMirror?</h2>
+            <p>
+              Open the dashboard workspace to see the current project foundation and upcoming modules.
+            </p>
+          </div>
+          <a href="{{ url_for('dashboard') }}" class="btn btn-lg btn-primary btn-glow">
+            Get Started
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p class="footer-brand">
+        <strong>SkillMirror</strong> &mdash; AI-Powered Personal Skill Development Coach
+      </p>
+      <div class="footer-links">
+        <a href="#home">Home</a>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="#about">About</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

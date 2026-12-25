@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>Interview Progress Dashboard — SkillMirror</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/interview.css') }}" />
+</head>
+<body class="dash-body">
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-indigo"></div>
+    <div class="orb orb-violet"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+  <div class="saas-layout">
+    <aside class="saas-sidebar" id="saas-sidebar" aria-label="Interview progress navigation">
+      <div class="sidebar-brand-row">
+        <a href="{{ url_for('interview.dashboard') }}" class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <rect x="2.5" y="3.5" width="7.5" height="17" rx="3.75" stroke="currentColor" stroke-width="2" />
+              <rect x="14" y="3.5" width="7.5" height="17" rx="3.75" stroke="url(#mirrorGradIntP)" stroke-width="2" />
+              <line x1="12" y1="2" x2="12" y2="22" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="2 2" />
+              <defs><linearGradient id="mirrorGradIntP" x1="14" y1="3.5" x2="21.5" y2="20.5" gradientUnits="userSpaceOnUse"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+            </svg>
+          </span>
+          <span class="brand-text">Skill<span class="brand-accent">Mirror</span></span>
+        </a>
+        <button class="sidebar-close" id="sidebar-close" type="button">&times;</button>
+      </div>
+      <nav class="sidebar-nav">
+        <span class="sidebar-group-label">Interview Analytics</span>
+        <a href="#int-overview" class="sidebar-link active">Overview</a>
+        <a href="#int-charts" class="sidebar-link">Performance Charts</a>
+        <a href="#int-topics" class="sidebar-link">Weak Topics &amp; Skills</a>
+        <a href="#int-comparison" class="sidebar-link">Before &amp; After</a>
+        <a href="#int-history" class="sidebar-link">Mock History</a>
+        <span class="sidebar-group-label sidebar-group-spaced">Interview Studio</span>
+        <a href="{{ url_for('interview.dashboard') }}" class="sidebar-link">New Mock Interview</a>
+        <a href="{{ url_for('interview.journey') }}" class="sidebar-link">7-Day Placement Plan</a>
+        <span class="sidebar-group-label sidebar-group-spaced">Separate Track</span>
+        <a href="{{ url_for('progress_dashboard') }}" class="sidebar-link">English Speaking Progress</a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="{{ url_for('dashboard') }}" class="sidebar-link">All Practice Tracks</a>
+      </div>
+    </aside>
+
+    <div class="saas-main">
+      <header class="saas-topbar">
+        <div class="topbar-left">
+          <button class="sidebar-open-btn" id="sidebar-open-btn" type="button" aria-label="Open sidebar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <div>
+            <h1 class="saas-title">Interview Progress Dashboard</h1>
+            <p class="saas-subtitle">Independent placement analytics — never mixed with English Speaking</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <a href="{{ url_for('download_pdf_report') }}" class="btn btn-sm btn-pdf">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span>Download PDF Report</span>
+          </a>
+          <a href="{{ url_for('interview.dashboard') }}" class="btn btn-sm btn-primary btn-glow">+ Start Mock</a>
+        </div>
+      </header>
+
+      <main class="saas-content">
+        <section id="int-overview" class="dash-section">
+          <div class="kpi-grid">
+            <article class="kpi-card glass-panel">
+              <div class="kpi-head"><span class="kpi-label">Total Mock Interviews</span></div>
+              <div class="kpi-value">{{ data.total_interviews }}</div>
+              <p class="kpi-meta">{{ data.completed_interviews }} completed</p>
+            </article>
+            <article class="kpi-card glass-panel">
+              <div class="kpi-head"><span class="kpi-label">Technical Score</span></div>
+              <div class="kpi-value">{% if data.technical_avg is not none %}{{ data.technical_avg }}<span class="kpi-unit">/10</span>{% else %}&mdash;{% endif %}</div>
+              <p class="kpi-meta">{{ data.type_counts['Technical'] }} mock{{ '' if data.type_counts['Technical'] == 1 else 's' }}</p>
+            </article>
+            <article class="kpi-card glass-panel">
+              <div class="kpi-head"><span class="kpi-label">HR Score</span></div>
+              <div class="kpi-value">{% if data.hr_avg is not none %}{{ data.hr_avg }}<span class="kpi-unit">/10</span>{% else %}&mdash;{% endif %}</div>
+              <p class="kpi-meta">{{ data.type_counts['HR'] }} mock{{ '' if data.type_counts['HR'] == 1 else 's' }}</p>
+            </article>
+            <article class="kpi-card glass-panel">
+              <div class="kpi-head"><span class="kpi-label">Coding Score</span></div>
+              <div class="kpi-value">{% if data.coding_avg is not none %}{{ data.coding_avg }}<span class="kpi-unit">/10</span>{% else %}&mdash;{% endif %}</div>
+              <p class="kpi-meta">{{ data.type_counts['Coding'] }} mock{{ '' if data.type_counts['Coding'] == 1 else 's' }}</p>
+            </article>
+            <article class="kpi-card glass-panel">
+              <div class="kpi-head"><span class="kpi-label">Interview Readiness</span></div>
+              <div class="kpi-value">{% if data.overall_avg is not none %}{{ data.readiness_pct }}<span class="kpi-unit">%</span>{% else %}&mdash;{% endif %}</div>
+              <p class="kpi-meta">{{ data.readiness_label }}</p>
+            </article>
+          </div>
+
+          <div class="int-secondary-kpis">
+            <div class="int-sec-pill glass-panel">
+              <span>7-Day Placement Plan:</span>
+              <strong>{{ data.plan_completion_pct }}% ({{ data.plan_completed }}/{{ data.plan_total or 7 }})</strong>
+            </div>
+            <div class="int-sec-pill glass-panel">
+              <span>Interview Streak:</span>
+              <strong>{{ data.streak }} day{{ '' if data.streak == 1 else 's' }}</strong>
+            </div>
+            <div class="int-sec-pill glass-panel">
+              <span>Managerial Avg:</span>
+              <strong>{% if data.managerial_avg is not none %}{{ data.managerial_avg }}/10{% else %}&mdash;{% endif %}</strong>
+            </div>
+          </div>
+        </section>
+
+        {% if data.total_interviews == 0 %}
+        <section class="glass-panel dash-empty-state">
+          <h2>No mock interviews yet</h2>
+          <p>Launch your first AI mock interview to unlock technical, HR, coding, and weak-topic analytics.</p>
+          <a href="{{ url_for('interview.dashboard') }}" class="btn btn-lg btn-primary btn-glow">Configure Mock Interview</a>
+        </section>
+        {% else %}
+        <section id="int-charts" class="dash-section">
+          <div class="charts-grid">
+            <article class="chart-card chart-wide glass-panel">
+              <div class="chart-card-head"><div><h3>Mock Interview Score Trend</h3><p>Average score across completed/evaluated mock sessions</p></div></div>
+              {% if data.score_trend %}
+              <div class="chart-canvas-wrap chart-tall"><canvas id="intTrendChart"></canvas></div>
+              {% else %}<div class="chart-empty">Evaluate an interview answer to plot your score trend.</div>{% endif %}
+            </article>
+            <article class="chart-card glass-panel">
+              <div class="chart-card-head"><div><h3>Category Performance</h3><p>HR vs Technical vs Coding vs Managerial</p></div></div>
+              <div class="chart-canvas-wrap"><canvas id="intTypeChart"></canvas></div>
+            </article>
+            <article class="chart-card glass-panel">
+              <div class="chart-card-head"><div><h3>7-Dimension Radar</h3><p>Technical correctness separated from grammar</p></div></div>
+              <div class="chart-canvas-wrap"><canvas id="intRadarChart"></canvas></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="int-topics" class="dash-section">
+          <div class="skills-layout">
+            <article class="glass-panel report-section">
+              <h2>Weak Technical &amp; Interview Topics</h2>
+              {% if data.weak_topics %}
+              <div class="weak-topics-list">
+                {% for wt in data.weak_topics %}
+                <div class="wt-row">
+                  <div>
+                    <strong>{{ wt.topic }}</strong>
+                    <span class="skill-source">{{ wt.count }} question{{ '' if wt.count == 1 else 's' }}</span>
+                  </div>
+                  <span class="score-badge {% if wt.avg_score >= 7.5 %}sb-high{% elif wt.avg_score >= 4.5 %}sb-mid{% else %}sb-low{% endif %}">{{ wt.avg_score }}/10</span>
+                </div>
+                {% endfor %}
+              </div>
+              {% else %}<p class="chart-empty">Answer a few interview questions to surface weak topics.</p>{% endif %}
+            </article>
+
+            <div class="skills-bars-grid">
+              {% for c in data.criteria_summary %}
+              <article class="skill-row-card glass-panel">
+                <div class="skill-row-top">
+                  <div><h3>{{ c.label }}</h3><span class="skill-source">{{ c.count }} eval{{ '' if c.count == 1 else 's' }}</span></div>
+                  <span class="skill-score-num">{% if c.avg_score is not none %}{{ c.avg_score }}<small>/10</small>{% else %}&mdash;{% endif %}</span>
+                </div>
+                <div class="score-track"><div class="score-fill" style="width: {{ c.pct }}%;"></div></div>
+              </article>
+              {% endfor %}
+            </div>
+          </div>
+        </section>
+
+        <!-- Separate Interview Before & After Comparison -->
+        <section id="int-comparison" class="dash-section comparison-widget" data-api="{{ url_for('interview.api_comparison') }}" data-kind="interview">
+          <div class="dash-section-head history-head">
+            <div>
+              <h2>Before &amp; After Mock Comparison</h2>
+              <p>Compare your first scored mock interview with your latest</p>
+            </div>
+            <div class="filter-pills period-pills" role="group" aria-label="Interview comparison period">
+              {% for p_key, p_label in period_options %}
+              <button type="button" class="filter-pill period-pill {% if comparison.period == p_key %}active{% endif %}" data-period="{{ p_key }}">{{ p_label }}</button>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="cmp-body">
+            {% if not comparison.has_comparison %}
+            <div class="chart-empty cmp-empty glass-panel">{{ comparison.message }}</div>
+            {% else %}
+            <div class="cmp-overview-grid">
+              <div class="cmp-session-box glass-panel">
+                <span class="detail-label">First Mock (#{{ comparison.first.id }})</span>
+                <div class="cmp-big-num">{{ comparison.first.overall }}<small>/10</small></div>
+                <span class="cmp-date">{{ comparison.first.date_label }}</span>
+              </div>
+              <div class="cmp-arrow-box" aria-hidden="true">
+                <span class="cmp-delta-pill delta-{{ comparison.overall.trend }}">
+                  {% if comparison.overall.delta > 0 %}+{% endif %}{{ comparison.overall.delta }}
+                  {% if comparison.overall.pct is not none %}({% if comparison.overall.pct > 0 %}+{% endif %}{{ comparison.overall.pct }}%){% endif %}
+                </span>
+                <span class="cmp-arrow-line">&rarr;</span>
+              </div>
+              <div class="cmp-session-box cmp-latest glass-panel">
+                <span class="detail-label">Latest Mock (#{{ comparison.latest.id }})</span>
+                <div class="cmp-big-num">{{ comparison.latest.overall }}<small>/10</small></div>
+                <span class="cmp-date">{{ comparison.latest.date_label }}</span>
+              </div>
+            </div>
+
+            <div class="cmp-highlights-grid">
+              <div class="cmp-highlight-card cmp-best glass-panel">
+                <span class="detail-label">Biggest Improvement</span>
+                {% if comparison.biggest_improvement %}
+                <h3>{{ comparison.biggest_improvement.label }}</h3>
+                <p>{{ comparison.biggest_improvement.before }} &rarr; {{ comparison.biggest_improvement.after }} (<strong>+{{ comparison.biggest_improvement.delta }}</strong>{% if comparison.biggest_improvement.pct is not none %}, +{{ comparison.biggest_improvement.pct }}%{% endif %})</p>
+                {% else %}
+                <p class="empty-note">No positive delta yet in this period.</p>
+                {% endif %}
+              </div>
+              <div class="cmp-highlight-card cmp-focus glass-panel">
+                <span class="detail-label">Still Needs Attention</span>
+                {% if comparison.needs_attention %}
+                <div class="weak-chips">
+                  {% for item in comparison.needs_attention %}
+                  <span class="weak-chip">{{ item.label }}: {{ item.after }}/10</span>
+                  {% endfor %}
+                </div>
+                {% else %}
+                <p class="empty-note">All tracked interview areas are above 6.0 and holding steady!</p>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="skills-layout cmp-layout">
+              <div class="chart-card glass-panel">
+                <div class="chart-card-head"><div><h3>First vs. Latest Mock</h3><p>Technical, Communication &amp; Problem-Solving</p></div></div>
+                <div class="chart-canvas-wrap chart-radar"><canvas class="cmp-chart-canvas"></canvas></div>
+              </div>
+              <div class="cmp-rows-list">
+                {% for m in comparison.metrics %}
+                <div class="cmp-metric-row glass-panel">
+                  <div class="cmp-metric-top">
+                    <strong>{{ m.label }}</strong>
+                    <span class="delta-badge delta-{{ m.trend }}">
+                      {% if m.delta is not none %}
+                        {% if m.delta > 0 %}+{% endif %}{{ m.delta }}{% if m.pct is not none %} ({% if m.pct > 0 %}+{% endif %}{{ m.pct }}%){% endif %}
+                      {% else %}&mdash;{% endif %}
+                    </span>
+                  </div>
+                  <div class="cmp-score-pair">
+                    <span>Before: <strong>{{ m.before if m.before is not none else '—' }}</strong></span>
+                    <span class="cmp-sep">&rarr;</span>
+                    <span>After: <strong>{{ m.after if m.after is not none else '—' }}</strong></span>
+                  </div>
+                  <div class="score-track"><div class="score-fill {% if m.trend == 'up' %}fill-strong{% elif m.trend == 'down' %}fill-focus{% else %}fill-developing{% endif %}" style="width: {{ ((m.after or 0) * 10)|round|int }}%;"></div></div>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+            {% endif %}
+          </div>
+          <script type="application/json" class="cmp-initial-json">{{ comparison | tojson }}</script>
+        </section>
+
+        <section id="int-history" class="dash-section">
+          <div class="dash-section-head"><h2>Mock Interview History</h2></div>
+          <div class="history-table-card glass-panel">
+            <div class="table-scroll">
+              <table class="history-table">
+                <thead><tr><th>Session</th><th>Role &amp; Type</th><th>Level</th><th>Score</th><th>Action</th></tr></thead>
+                <tbody>
+                  {% for s in data.history %}
+                  <tr>
+                    <td><div class="cell-session">#{{ s.id }}</div><div class="cell-date">{{ s.date_label }}</div></td>
+                    <td><div class="cell-track">{{ s.job_role }}{% if s.company_name %} &middot; {{ s.company_name }}{% endif %}</div><span class="mode-badge mode-typing">{{ s.interview_type }}</span></td>
+                    <td>{{ s.experience_level }} &middot; {{ s.difficulty }}</td>
+                    <td>{% if s.overall_score is not none %}<span class="score-badge {% if s.overall_score >= 7.5 %}sb-high{% elif s.overall_score >= 4.5 %}sb-mid{% else %}sb-low{% endif %}">{{ s.overall_score }}/10</span>{% else %}<span class="score-badge sb-none">Pending</span>{% endif %}</td>
+                    <td>
+                      {% if s.status == 'completed' %}
+                      <a href="{{ url_for('interview.session_report', session_id=s.id) }}" class="btn btn-sm btn-secondary">Report</a>
+                      {% else %}
+                      <a href="{{ url_for('interview.session_view', session_id=s.id) }}" class="btn btn-sm btn-primary">Resume</a>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        {% endif %}
+      </main>
+    </div>
+  </div>
+
+  <script id="int-progress-data" type="application/json">{{ data | tojson }}</script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/interview.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/comparison.js') }}" defer></script>
+</body>
+</html>

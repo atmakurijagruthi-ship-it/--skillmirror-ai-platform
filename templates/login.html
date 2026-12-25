@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>Log In — SkillMirror</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-indigo"></div>
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-violet"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="3.5" width="7.5" height="17" rx="3.75" stroke="currentColor" stroke-width="2" />
+            <rect x="14" y="3.5" width="7.5" height="17" rx="3.75" stroke="url(#mirrorGradLog)" stroke-width="2" />
+            <line x1="12" y1="2" x2="12" y2="22" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="2 2" />
+            <defs><linearGradient id="mirrorGradLog" x1="14" y1="3.5" x2="21.5" y2="20.5" gradientUnits="userSpaceOnUse"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+          </svg>
+        </span>
+        <span class="brand-text">Skill<span class="brand-accent">Mirror</span></span>
+      </a>
+      <nav class="nav-links" id="nav-links">
+        <a href="{{ url_for('index') }}" class="nav-link">Home</a>
+        <a href="{{ url_for('auth.login') }}" class="nav-link active">Log In</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-primary nav-cta">Create Account</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="auth-main">
+    <div class="container">
+      <section class="auth-card glass-panel fade-in-up">
+        <div class="auth-header">
+          <span class="section-eyebrow">Welcome Back</span>
+          <h1>Log in to SkillMirror</h1>
+          <p>Access your private English Speaking practice, Interview Studio, and growth plans.</p>
+        </div>
+
+        {% if notice %}
+        <div class="journey-notice" role="status">{{ notice }}</div>
+        {% endif %}
+        {% if error %}
+        <div class="form-alert" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="next" value="{{ next_url }}" />
+
+          <div class="auth-field">
+            <label for="email" class="form-label">Email Address</label>
+            <input type="email" id="email" name="email" class="auth-input" placeholder="you@example.com" value="{{ email }}" required autocomplete="email" autofocus />
+          </div>
+
+          <div class="auth-field">
+            <label for="password" class="form-label">Password</label>
+            <div class="password-input-wrap">
+              <input type="password" id="password" name="password" class="auth-input" placeholder="Enter your password" required autocomplete="current-password" />
+              <button
+                type="button"
+                class="password-toggle-btn"
+                data-target="password"
+                aria-label="Show password"
+                aria-pressed="false"
+                title="Show password"
+              >
+                <svg class="icon-eye" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+                  <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.9" />
+                </svg>
+                <svg class="icon-eye-off" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
+                  <path d="M3 3l18 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+                  <path d="M10.58 10.58A3 3 0 0 0 13.42 13.42" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+                  <path d="M9.88 5.09A10.4 10.4 0 0 1 12 4.9c6.5 0 10 7.1 10 7.1a18.2 18.2 0 0 1-3.16 4.19M6.61 6.61A18.2 18.2 0 0 0 2 12s3.5 7 10 7a10.4 10.4 0 0 0 4.88-1.19" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+            <div class="forgot-link-row">
+              <a href="{{ url_for('auth.forgot_password') }}" class="forgot-password-link">Forgot Password?</a>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-lg btn-primary btn-glow auth-submit-btn">Log In</button>
+        </form>
+
+        <p class="auth-switch">
+          New to SkillMirror? <a href="{{ url_for('auth.register', next=next_url) if next_url else url_for('auth.register') }}">Create a free account</a>
+        </p>
+      </section>
+    </div>
+  </main>
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

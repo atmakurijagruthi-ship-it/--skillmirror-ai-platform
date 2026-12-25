@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>Achievements &amp; Rewards — SkillMirror</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-violet"></div>
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-indigo"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- Navigation Bar -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="3.5" width="7.5" height="17" rx="3.75" stroke="currentColor" stroke-width="2" />
+            <rect x="14" y="3.5" width="7.5" height="17" rx="3.75" stroke="url(#mirrorGradAch)" stroke-width="2" />
+            <line x1="12" y1="2" x2="12" y2="22" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="2 2" />
+            <defs><linearGradient id="mirrorGradAch" x1="14" y1="3.5" x2="21.5" y2="20.5" gradientUnits="userSpaceOnUse"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+          </svg>
+        </span>
+        <span class="brand-text">Skill<span class="brand-accent">Mirror</span></span>
+      </a>
+
+      <nav class="nav-links" id="nav-links">
+        <a href="{{ url_for('dashboard') }}" class="nav-link">Tracks</a>
+        <a href="{{ url_for('progress_dashboard') }}" class="nav-link">Progress</a>
+        <a href="{{ url_for('growth_journey') }}" class="nav-link">Growth Journey</a>
+        <a href="{{ url_for('achievements.achievements_page') }}" class="nav-link active">Achievements</a>
+        <a href="{{ url_for('auth.profile') }}" class="nav-link">Profile</a>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-secondary nav-cta">Log Out</a>
+      </nav>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <div class="container ach-container">
+      {% if data.newly_unlocked %}
+      <div class="ach-celebrate-banner fade-in-up" role="status">
+        <span class="ach-cel-icon" aria-hidden="true">&#127942;</span>
+        <div>
+          <strong>New Achievement{{ '' if data.newly_unlocked|length == 1 else 's' }} Unlocked!</strong>
+          <span>
+            {% for nb in data.newly_unlocked %}{{ nb.title }} (+{{ nb.xp }} XP){% if not loop.last %}, {% endif %}{% endfor %}
+          </span>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Hero Level & Rewards Summary -->
+      <section class="ach-hero glass-panel fade-in-up">
+        <div class="ach-hero-left">
+          <span class="section-eyebrow">Achievements &amp; Rewards</span>
+          <h1 class="ach-title">{{ data.level.number }}: <span class="gradient-text">{{ data.level.name }}</span></h1>
+          <p class="ach-subtitle">
+            Earn badges and XP automatically as you practice English Speaking, complete mock interviews, and hit your 7-day learning milestones.
+          </p>
+
+          <div class="ach-xp-block">
+            <div class="ach-xp-labels">
+              <strong>{{ data.level.xp }} XP Earned</strong>
+              <span>
+                {% if data.level.next_threshold %}
+                  {{ data.level.to_next }} XP to next level ({{ data.level.next_threshold }} XP)
+                {% else %}
+                  Max level reached!
+                {% endif %}
+              </span>
+            </div>
+            <div class="score-track ach-xp-track">
+              <div class="score-fill" style="width: {{ data.level.progress_pct }}%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ach-kpi-strip">
+          <div class="ach-kpi">
+            <strong>{{ data.unlocked_count }}<small>/{{ data.total_badges }}</small></strong>
+            <span>Unlocked</span>
+          </div>
+          <div class="ach-kpi">
+            <strong>{{ data.locked_count }}</strong>
+            <span>Locked</span>
+          </div>
+          <div class="ach-kpi">
+            <strong>{{ data.completion_pct }}<small>%</small></strong>
+            <span>Complete</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filter Pills -->
+      <div class="ach-filters fade-in-up delay-1" role="group" aria-label="Filter achievements">
+        <button type="button" class="filter-pill ach-filter active" data-filter="all">All ({{ data.total_badges }})</button>
+        <button type="button" class="filter-pill ach-filter" data-filter="unlocked">Unlocked ({{ data.unlocked_count }})</button>
+        <button type="button" class="filter-pill ach-filter" data-filter="locked">Locked ({{ data.locked_count }})</button>
+        <button type="button" class="filter-pill ach-filter" data-filter="english">English Speaking</button>
+        <button type="button" class="filter-pill ach-filter" data-filter="interview">Interview Prep</button>
+        <button type="button" class="filter-pill ach-filter" data-filter="consistency">Consistency</button>
+      </div>
+
+      <!-- Badges Grid -->
+      <section class="ach-grid" id="ach-grid">
+        {% for badge in data.badges %}
+        <article
+          class="badge-card glass-panel reveal {% if badge.unlocked %}badge-unlocked accent-{{ badge.accent }}{% else %}badge-locked{% endif %}"
+          data-state="{{ 'unlocked' if badge.unlocked else 'locked' }}"
+          data-cat="{{ badge.cat_slug }}"
+        >
+          <div class="badge-card-top">
+            <div class="badge-emblem {% if badge.unlocked %}emb-{{ badge.accent }}{% else %}emb-locked{% endif %}" aria-hidden="true">
+              {% if badge.icon == 'spark' %}
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+              {% elif badge.icon == 'mic' %}
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" stroke="currentColor" stroke-width="1.9"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+              {% elif badge.icon == 'chat' %}
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v10Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+              {% elif badge.icon == 'award' %}
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.5" r="5.5" stroke="currentColor" stroke-width="1.9"/><path d="M8.5 13.5 7 21l5-2.6L17 21l-1.5-7.5" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+              {% elif badge.icon == 'calendar' %}
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2.5" stroke="currentColor" stroke-width="1.9"/><path d="M16 3v4M8 3v4M3 10h18M9 15l2 2 4-4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              {% elif badge.icon == 'briefcase' %}
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="18" height="13" rx="2.5" stroke="currentColor" stroke-width="1.9"/><path d="M8.5 7V5.5A2.5 2.5 0 0 1 11 3h2a2.5 2.5 0 0 1 2.5 2.5V7M3 12.5h18" stroke="currentColor" stroke-width="1.9"/></svg>
+              {% elif badge.icon == 'check' %}
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.9"/><path d="m8.5 12.5 2.4 2.4 4.8-5.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              {% elif badge.icon == 'code' %}
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="m8 9-4 3 4 3m8-6 4 3-4 3m-2.5-9-3 12" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              {% elif badge.icon == 'rocket' %}
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 3c3.5 2 5.5 6 5.5 10.5L15 16H9l-2.5-2.5C6.5 9 8.5 5 12 3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 16 7 20l5-2 5 2-2-4" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+              {% elif badge.icon == 'compass' %}
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.9"/><polygon points="15.5,8.5 13.5,13.5 8.5,15.5 10.5,10.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+              {% elif badge.icon == 'flame' %}
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 3c1.5 3.5 5 5.2 5 9a5 5 0 0 1-10 0c0-2 1-3.6 2-5 .3 1.8 1.5 2.5 2.3 2.5C11.2 7.5 11 5.2 12 3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+              {% else %}
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.4 5 5.6.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.6-.8L12 3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+              {% endif %}
+            </div>
+
+            <div class="badge-pills-right">
+              <span class="badge-xp-pill">+{{ badge.xp }} XP</span>
+              {% if badge.unlocked %}
+              <span class="status-badge badge-strong">Unlocked</span>
+              {% else %}
+              <span class="status-badge badge-neutral">Locked</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <span class="badge-category">{{ badge.category }}</span>
+          <h2 class="badge-title">{{ badge.title }}</h2>
+          <p class="badge-desc">{{ badge.description }}</p>
+
+          <div class="badge-footer">
+            {% if badge.unlocked %}
+              <span class="badge-earned-date">Earned on {{ badge.earned_date }}</span>
+            {% else %}
+              <div class="badge-prog-labels">
+                <span>Progress</span>
+                <strong>{{ badge.progress_label }} ({{ badge.progress_pct }}%)</strong>
+              </div>
+              <div class="score-track">
+                <div class="score-fill fill-developing" style="width: {{ badge.progress_pct }}%;"></div>
+              </div>
+            {% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      </section>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

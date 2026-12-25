@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>Interview Preparation Studio — SkillMirror</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/interview.css') }}" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-indigo"></div>
+    <div class="orb orb-violet"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- Independent Interview Navigation -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="3.5" width="7.5" height="17" rx="3.75" stroke="currentColor" stroke-width="2" />
+            <rect x="14" y="3.5" width="7.5" height="17" rx="3.75" stroke="url(#mirrorGradIntD)" stroke-width="2" />
+            <line x1="12" y1="2" x2="12" y2="22" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="2 2" />
+            <defs><linearGradient id="mirrorGradIntD" x1="14" y1="3.5" x2="21.5" y2="20.5" gradientUnits="userSpaceOnUse"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+          </svg>
+        </span>
+        <span class="brand-text">Skill<span class="brand-accent">Mirror</span> <span class="int-nav-pill">Interview</span></span>
+      </a>
+
+      <nav class="nav-links" id="nav-links">
+        <a href="{{ url_for('dashboard') }}" class="nav-link">Tracks</a>
+        <a href="{{ url_for('interview.dashboard') }}" class="nav-link active">Studio</a>
+        <a href="{{ url_for('interview.progress') }}" class="nav-link">Interview Progress</a>
+        <a href="{{ url_for('interview.journey') }}" class="nav-link">Placement Plan</a>
+        <a href="{{ url_for('achievements.achievements_page') }}" class="nav-link">Achievements</a>
+        <a href="{{ url_for('auth.profile') }}" class="nav-link">Profile</a>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-secondary nav-cta">Log Out</a>
+      </nav>
+
+      <div class="nav-right-tools">
+        <a href="{{ url_for('interview.journey') }}#int-notifications" class="notif-bell-btn" aria-label="Interview notifications">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          <span class="notif-count-badge" {% if unread_count == 0 %}hidden{% endif %}>{{ unread_count }}</span>
+        </a>
+        <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <div class="container int-container">
+      {% if error %}
+      <div class="form-alert fade-in-up" role="alert"><strong>Error:</strong> {{ error }}</div>
+      {% endif %}
+      {% if notice %}
+      <div class="journey-notice fade-in-up" role="status">{{ notice }}</div>
+      {% endif %}
+
+      <div class="int-hero-row fade-in-up">
+        <div>
+          <span class="section-eyebrow">Independent Interview Module</span>
+          <h1 class="int-page-title">AI Mock Interview Studio</h1>
+          <p class="int-page-subtitle">
+            Role-specific mock interviews with AI voice questioning (Sarvam Bulbul), Saaras transcription, technical correctness scoring, and an isolated placement progress tracker.
+          </p>
+        </div>
+        <div class="int-quick-stats">
+          <div class="int-mini-kpi glass-panel">
+            <span class="jstat-label">Mock Interviews</span>
+            <strong>{{ analytics.total_interviews }}</strong>
+          </div>
+          <div class="int-mini-kpi glass-panel">
+            <span class="jstat-label">Readiness</span>
+            <strong>{% if analytics.overall_avg is not none %}{{ analytics.readiness_pct }}%{% else %}&mdash;{% endif %}</strong>
+          </div>
+          <div class="int-mini-kpi glass-panel">
+            <span class="jstat-label">Interview Streak</span>
+            <strong>{{ analytics.streak }}d</strong>
+          </div>
+          <div class="int-mini-kpi glass-panel">
+            <span class="jstat-label">7-Day Plan</span>
+            <strong>{{ analytics.plan_completion_pct }}%</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Setup Card -->
+      <section class="int-setup-card glass-panel fade-in-up delay-1">
+        <div class="int-setup-head">
+          <h2>Configure Your Mock Interview</h2>
+          <span class="honesty-pill">AI-generated practice questions &middot; clearly labeled</span>
+        </div>
+
+        <form method="POST" action="{{ url_for('interview.start_mock_interview') }}" class="int-setup-form" id="interview-start-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="int-form-grid">
+            <div class="int-field int-field-wide">
+              <label for="job_role" class="form-label">Job Role <span class="req">*</span></label>
+              <input type="text" id="job_role" name="job_role" class="int-input" placeholder="e.g. Software Engineer, Data Analyst, Python Developer" required />
+              <div class="role-chips">
+                {% for role in suggested_roles %}
+                <button type="button" class="role-chip" data-role="{{ role }}">{{ role }}</button>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="int-field">
+              <label for="company_name" class="form-label">Company Name <span class="opt">(optional)</span></label>
+              <input type="text" id="company_name" name="company_name" class="int-input" placeholder="e.g. Infosys, TCS, Google, startup" />
+              <span class="field-hint">Used for domain/style context only — never falsely claimed as a leaked question.</span>
+            </div>
+
+            <div class="int-field">
+              <label class="form-label">Experience Level</label>
+              <div class="seg-group">
+                {% for exp in experience_levels %}
+                <label class="seg-option">
+                  <input type="radio" name="experience_level" value="{{ exp }}" {% if loop.first %}checked{% endif %} />
+                  <span>{{ exp }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="int-field">
+              <label class="form-label">Interview Type</label>
+              <div class="seg-group seg-wrap">
+                {% for itype in interview_types %}
+                <label class="seg-option">
+                  <input type="radio" name="interview_type" value="{{ itype }}" {% if itype == 'Technical' %}checked{% endif %} />
+                  <span>{{ itype }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="int-field">
+              <label class="form-label">Difficulty</label>
+              <div class="seg-group">
+                {% for diff in difficulty_levels %}
+                <label class="seg-option">
+                  <input type="radio" name="difficulty" value="{{ diff }}" {% if diff == 'Intermediate' %}checked{% endif %} />
+                  <span>{{ diff }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="int-field">
+              <label for="question_count" class="form-label">Mock Length</label>
+              <select id="question_count" name="question_count" class="int-input">
+                <option value="3">3 Questions (Quick Mock)</option>
+                <option value="5" selected>5 Questions (Full Mock)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="int-submit-row">
+            <p class="research-note">
+              <strong>Source Transparency:</strong> Live external company-question scraping is unavailable in this environment, so generated questions are transparently marked as <em>AI-generated practice questions</em> with their generation date.
+            </p>
+            <button type="submit" class="btn btn-lg btn-primary btn-glow" id="start-interview-btn">
+              <span>Start Mock Interview</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Module Navigation Cards -->
+      <div class="int-feature-cards reveal">
+        <a href="{{ url_for('interview.progress') }}" class="int-link-card glass-panel">
+          <span class="section-eyebrow">Analytics</span>
+          <h3>Interview Progress Dashboard</h3>
+          <p>Track technical, HR, and coding scores, weak topics, and overall interview readiness.</p>
+        </a>
+        <a href="{{ url_for('interview.journey') }}" class="int-link-card glass-panel">
+          <span class="section-eyebrow">Roadmap</span>
+          <h3>7-Day Placement Growth Plan</h3>
+          <p>Follow an independent role-specific plan covering HR, Tech, Coding, DSA, Projects &amp; Mocks.</p>
+        </a>
+      </div>
+
+      <!-- Recent Mock Interviews -->
+      {% if analytics.history %}
+      <section class="dash-section reveal">
+        <div class="dash-section-head">
+          <h2>Recent Mock Interviews</h2>
+          <p>Resume an in-progress mock or review completed reports</p>
+        </div>
+        <div class="int-recent-grid">
+          {% for s in analytics.history[:6] %}
+          <article class="int-session-card glass-panel">
+            <div class="int-sc-top">
+              <span class="track-tag tag-cyan">{{ s.interview_type }}</span>
+              <span class="status-badge {% if s.status == 'completed' %}badge-strong{% else %}badge-developing{% endif %}">
+                {{ 'Completed' if s.status == 'completed' else 'In Progress' }}
+              </span>
+            </div>
+            <h3>{{ s.job_role }}</h3>
+            <p class="int-sc-meta">{{ s.experience_level }} &middot; {{ s.difficulty }}{% if s.company_name %} &middot; {{ s.company_name }}{% endif %} &middot; {{ s.date_label }}</p>
+            <div class="int-sc-bottom">
+              <span class="int-sc-score">
+                {% if s.overall_score is not none %}{{ s.overall_score }}/10{% else %}Unscored{% endif %}
+              </span>
+              {% if s.status == 'completed' %}
+              <a href="{{ url_for('interview.session_report', session_id=s.id) }}" class="btn btn-sm btn-secondary">View Report</a>
+              {% else %}
+              <a href="{{ url_for('interview.session_view', session_id=s.id) }}" class="btn btn-sm btn-primary">Resume Mock</a>
+              {% endif %}
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/interview.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>Evaluation Results — SkillMirror</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-indigo"></div>
+    <div class="orb orb-violet"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- Navigation Bar -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand" aria-label="SkillMirror Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="3.5" width="7.5" height="17" rx="3.75" stroke="currentColor" stroke-width="2" />
+            <rect x="14" y="3.5" width="7.5" height="17" rx="3.75" stroke="url(#mirrorGradRes)" stroke-width="2" />
+            <line x1="12" y1="2" x2="12" y2="22" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="2 2" />
+            <defs>
+              <linearGradient id="mirrorGradRes" x1="14" y1="3.5" x2="21.5" y2="20.5" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#22d3ee" />
+                <stop offset="1" stop-color="#a855f7" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-text">Skill<span class="brand-accent">Mirror</span></span>
+      </a>
+
+      <nav class="nav-links" id="nav-links" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}" class="nav-link">Home</a>
+        <a href="{{ url_for('dashboard') }}" class="nav-link active">Dashboard</a>
+        <a href="{{ url_for('progress_dashboard') }}" class="nav-link">Progress</a>
+        <a href="{{ url_for('growth_journey') }}" class="nav-link">Growth Journey</a>
+        <a href="{{ url_for('auth.profile') }}" class="nav-link">Profile</a>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-secondary nav-cta">Log Out</a>
+      </nav>
+
+      <button
+        class="nav-toggle"
+        id="nav-toggle"
+        type="button"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+        aria-controls="nav-links"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <div class="container result-container">
+      {% if session %}
+      <a href="{{ url_for('dashboard') }}" class="back-link fade-in-up">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M19 12H5m6 6-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        Back to Practice Selection
+      </a>
+
+      <section class="practice-card glass-panel fade-in-up delay-1">
+        <div class="result-status">
+          {% if ai_feedback %}
+          <div class="status-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M5 12.5 9.5 17 19 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div>
+            <span class="section-eyebrow">AI Evaluation Complete</span>
+            <h1 class="practice-title">Your personalized coaching report</h1>
+          </div>
+          {% else %}
+          <div class="status-icon status-warn" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M12 8v5m0 3.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+            </svg>
+          </div>
+          <div>
+            <span class="section-eyebrow">Answer Saved</span>
+            <h1 class="practice-title">Evaluation unavailable</h1>
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="result-meta">
+          <span class="track-tag tag-indigo">{{ session['skill_name'] }}</span>
+          {% if session['ai_model'] %}
+          <span class="track-tag tag-cyan">Sarvam AI &middot; {{ session['ai_model'] }}</span>
+          {% endif %}
+          <span class="meta-time">Session #{{ session['id'] }} &middot; {{ session['created_at'] }}</span>
+        </div>
+
+        {% if evaluation_error %}
+        <div class="form-alert error-with-action" role="alert">
+          <div>
+            <strong>Sarvam AI Error:</strong> {{ evaluation_error }}
+          </div>
+          <form method="POST" action="{{ url_for('retry_evaluation', session_id=session['id']) }}" class="retry-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-sm btn-primary">
+              Retry Evaluation
+            </button>
+          </form>
+        </div>
+        {% endif %}
+
+        {% if ai_feedback %}
+        <!-- Overall AI Summary -->
+        {% if ai_feedback['overall_feedback'] %}
+        <div class="overall-card">
+          <span class="question-label">Overall Feedback</span>
+          <p class="overall-text">{{ ai_feedback['overall_feedback'] }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Skill Breakdown -->
+        {% if category_list %}
+        <h2 class="result-section-heading">Skill Breakdown</h2>
+        <div class="criteria-grid">
+          {% for item in category_list %}
+          <article class="criterion-card">
+            <div class="criterion-top">
+              <h3>{{ item.label }}</h3>
+              {% if item.score is not none %}
+              <span class="criterion-score">{{ item.score }}<small>/10</small></span>
+              {% endif %}
+            </div>
+            {% if item.score is not none %}
+            <div class="score-track" aria-label="{{ item.label }} score {{ item.score }} out of 10">
+              <div class="score-fill" style="width: {{ item.score * 10 }}%;"></div>
+            </div>
+            {% endif %}
+            {% if item.feedback %}
+            <p class="criterion-feedback">{{ item.feedback }}</p>
+            {% endif %}
+          </article>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Strengths, Mistakes & Suggestions -->
+        <div class="insights-grid">
+          <article class="insight-card insight-strengths">
+            <h3>Strengths</h3>
+            {% if ai_feedback['strengths'] %}
+            <ul>
+              {% for point in ai_feedback['strengths'] %}
+              <li>{{ point }}</li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-note">No notable strengths were identified in this response yet.</p>
+            {% endif %}
+          </article>
+
+          <article class="insight-card insight-mistakes">
+            <h3>Mistakes to Fix</h3>
+            {% if ai_feedback['mistakes'] %}
+            <ul>
+              {% for point in ai_feedback['mistakes'] %}
+              <li>{{ point }}</li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-note">No specific mistakes were flagged in this response.</p>
+            {% endif %}
+          </article>
+
+          <article class="insight-card insight-suggestions">
+            <h3>Suggestions for Improvement</h3>
+            {% if ai_feedback['improvement_suggestions'] %}
+            <ul>
+              {% for point in ai_feedback['improvement_suggestions'] %}
+              <li>{{ point }}</li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-note">No additional suggestions were provided for this response.</p>
+            {% endif %}
+          </article>
+        </div>
+
+        <!-- Your Improved Answer Coaching Section -->
+        {% set has_improved_section = ai_feedback['corrected_answer'] or ai_feedback['correction_explanations'] or ai_feedback['better_sample_answer'] or ai_feedback['vocabulary_improvements'] or ai_feedback['practice_task'] %}
+        {% if has_improved_section %}
+        <section class="improved-section" aria-labelledby="improved-answer-heading">
+          <div class="improved-header">
+            <span class="section-eyebrow">Learn &amp; Practice</span>
+            <h2 id="improved-answer-heading" class="result-section-heading">Your Improved Answer</h2>
+          </div>
+
+          {% if ai_feedback['corrected_answer'] %}
+          <div class="coaching-card corrected-card">
+            <span class="question-label label-emerald">Corrected Version of Your Answer</span>
+            <p class="coaching-text">{{ ai_feedback['corrected_answer'] }}</p>
+          </div>
+          {% endif %}
+
+          {% if ai_feedback['correction_explanations'] %}
+          <div class="coaching-card explanations-card">
+            <span class="question-label">Why These Changes Help</span>
+            <ul class="coaching-list">
+              {% for explanation in ai_feedback['correction_explanations'] %}
+              <li>{{ explanation }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+
+          {% if ai_feedback['better_sample_answer'] %}
+          <div class="coaching-card sample-card">
+            <span class="question-label label-violet">Better Sample Answer</span>
+            <p class="card-helper-note">An illustrative example answering the original question for inspiration.</p>
+            <p class="coaching-text">{{ ai_feedback['better_sample_answer'] }}</p>
+          </div>
+          {% endif %}
+
+          {% if ai_feedback['vocabulary_improvements'] %}
+          <div class="coaching-card vocab-card">
+            <span class="question-label">Vocabulary Improvements</span>
+            <div class="vocab-grid">
+              {% for vocab in ai_feedback['vocabulary_improvements'] %}
+              <div class="vocab-item">
+                <div class="vocab-pair">
+                  {% if vocab.original %}
+                  <span class="vocab-old">{{ vocab.original }}</span>
+                  <span class="vocab-arrow" aria-hidden="true">&rarr;</span>
+                  {% endif %}
+                  <span class="vocab-new">{{ vocab.improved }}</span>
+                </div>
+                {% if vocab.reason %}
+                <p class="vocab-reason">{{ vocab.reason }}</p>
+                {% endif %}
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+          {% if ai_feedback['practice_task'] %}
+          <div class="practice-task-card">
+            <div class="task-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <div>
+              <span class="question-label label-emerald">Your Mini Practice Task</span>
+              <p class="task-text">{{ ai_feedback['practice_task'] }}</p>
+            </div>
+          </div>
+          {% endif %}
+        </section>
+        {% endif %}
+        {% endif %}
+
+        <!-- Original Question & Submitted Answer -->
+        {% if session['question'] %}
+        <div class="question-box">
+          <span class="question-label">Question</span>
+          <p class="question-text">{{ session['question'] }}</p>
+        </div>
+        {% endif %}
+
+        <div class="question-box">
+          <span class="question-label">Your Submitted Answer</span>
+          <p class="submitted-answer">{{ session['notes'] }}</p>
+          {% if audio_url %}
+          <div class="result-audio-wrap">
+            <span class="audio-meta-label">Recorded Voice Answer</span>
+            <audio controls src="{{ audio_url }}" class="result-audio-player"></audio>
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="form-actions">
+          <div class="form-actions-left">
+            {% if track_slug %}
+            <a href="{{ url_for('practice', category=track_slug) }}" class="btn btn-md btn-secondary">
+              Practice Again
+            </a>
+            {% endif %}
+            <a href="{{ url_for('progress_dashboard') }}" class="btn btn-md btn-secondary">
+              View Progress
+            </a>
+          </div>
+          <a href="{{ url_for('dashboard') }}" class="btn btn-lg btn-primary btn-glow">
+            Choose Another Practice
+          </a>
+        </div>
+      </section>
+      {% else %}
+      <div class="placeholder-card glass-panel fade-in-up">
+        <span class="section-eyebrow">Results</span>
+        <h1>No practice answers yet</h1>
+        <p>
+          Pick a practice track and submit an answer to receive genuine feedback
+          from Sarvam AI.
+        </p>
+        <div class="hero-actions center-actions">
+          <a href="{{ url_for('dashboard') }}" class="btn btn-md btn-primary btn-glow">
+            Go to Practice Selection
+          </a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p class="footer-brand">
+        <strong>SkillMirror</strong> &mdash; AI-Powered Personal Skill Development Coach
+      </p>
+      <div class="footer-links">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('index') }}#about">About</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

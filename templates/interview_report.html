@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>Mock Interview Report — SkillMirror</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/interview.css') }}" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-indigo"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('interview.dashboard') }}" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="3.5" width="7.5" height="17" rx="3.75" stroke="currentColor" stroke-width="2" />
+            <rect x="14" y="3.5" width="7.5" height="17" rx="3.75" stroke="url(#mirrorGradIntR)" stroke-width="2" />
+            <line x1="12" y1="2" x2="12" y2="22" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="2 2" />
+            <defs><linearGradient id="mirrorGradIntR" x1="14" y1="3.5" x2="21.5" y2="20.5" gradientUnits="userSpaceOnUse"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+          </svg>
+        </span>
+        <span class="brand-text">Skill<span class="brand-accent">Mirror</span> <span class="int-nav-pill">Interview</span></span>
+      </a>
+      <nav class="nav-links" id="nav-links">
+        <a href="{{ url_for('interview.dashboard') }}" class="nav-link">Studio</a>
+        <a href="{{ url_for('interview.progress') }}" class="nav-link">Interview Progress</a>
+        <a href="{{ url_for('interview.journey') }}" class="nav-link">Placement Plan</a>
+      </nav>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <div class="container int-room-container">
+      <section class="int-report-hero glass-panel fade-in-up">
+        <div>
+          <span class="section-eyebrow">Mock Interview Completion Report</span>
+          <h1>{{ session['job_role'] }} &middot; {{ session['interview_type'] }}</h1>
+          <p class="int-sc-meta">{{ session['experience_level'] }} &middot; {{ session['difficulty'] }}{% if session['company_name'] %} &middot; {{ session['company_name'] }}{% endif %}</p>
+          <div class="report-badges">
+            <span class="status-badge badge-{{ readiness_kind }}">{{ readiness_label }}</span>
+            <span class="track-tag tag-indigo">{{ 'Completed' if session['status'] == 'completed' else 'In Progress' }}</span>
+          </div>
+        </div>
+        <div class="report-score-ring">
+          <span class="ring-val">{% if session['overall_score'] is not none %}{{ session['overall_score'] }}{% else %}&mdash;{% endif %}</span>
+          <span class="ring-sub">out of 10</span>
+        </div>
+      </section>
+
+      <!-- 7-Dimension Averages -->
+      <section class="glass-panel report-section reveal">
+        <h2>Skill Breakdown Across This Interview</h2>
+        <div class="criteria-grid int-criteria-grid">
+          {% for c in criteria_avgs %}
+          <article class="criterion-card">
+            <div class="criterion-top">
+              <h3>{{ c.label }}</h3>
+              <span class="criterion-score">{% if c.avg is not none %}{{ c.avg }}<small>/10</small>{% else %}&mdash;{% endif %}</span>
+            </div>
+            <div class="score-track"><div class="score-fill" style="width: {{ c.pct }}%;"></div></div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- Question-by-Question Review -->
+      <section class="dash-section">
+        <div class="dash-section-head">
+          <h2>Question-by-Question Review</h2>
+          <p>Review every answer, audio recording, technical critique, and strong sample answer</p>
+        </div>
+
+        {% for item in items %}
+        <article class="glass-panel report-q-card reveal">
+          <div class="interviewer-top">
+            <div class="interviewer-badges">
+              <span class="track-tag tag-cyan">Q{{ item.row['question_order'] }}</span>
+              <span class="track-tag tag-indigo">{{ item.row['category'] }}</span>
+              <span class="mode-badge mode-typing">{{ item.row['topic_tag'] }}</span>
+            </div>
+            <span class="score-badge {% if item.row['overall_score'] is not none and item.row['overall_score'] >= 7.5 %}sb-high{% elif item.row['overall_score'] is not none and item.row['overall_score'] >= 4.5 %}sb-mid{% elif item.row['overall_score'] is not none %}sb-low{% else %}sb-none{% endif %}">
+              {% if item.row['overall_score'] is not none %}{{ item.row['overall_score'] }}/10{% else %}Unanswered{% endif %}
+            </span>
+          </div>
+          <h3 class="report-q-text">{{ item.row['question_text'] }}</h3>
+
+          {% if item.row['student_answer'] %}
+          <div class="question-box">
+            <span class="question-label">Your Answer</span>
+            <p class="submitted-answer">{{ item.row['student_answer'] }}</p>
+            {% if item.audio_url %}
+            <audio controls src="{{ item.audio_url }}" class="result-audio-player" style="margin-top:.75rem"></audio>
+            {% endif %}
+          </div>
+          {% endif %}
+
+          {% if item.evaluation %}
+          <p class="report-summary">{{ item.evaluation.overall_feedback }}</p>
+          {% if item.evaluation.missing_points %}
+          <div class="report-list-box">
+            <strong>Missing Points:</strong>
+            <ul>{% for p in item.evaluation.missing_points %}<li>{{ p }}</li>{% endfor %}</ul>
+          </div>
+          {% endif %}
+          {% if item.evaluation.strong_sample_answer %}
+          <div class="coaching-card sample-card" style="margin-bottom:0">
+            <span class="question-label label-violet">Strong Sample Answer</span>
+            <p class="coaching-text">{{ item.evaluation.strong_sample_answer }}</p>
+          </div>
+          {% endif %}
+          {% elif not item.row['answered_at'] %}
+          <a href="{{ url_for('interview.session_view', session_id=session['id'], q=item.row['question_order']) }}" class="btn btn-sm btn-primary">Answer Question</a>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </section>
+
+      <div class="form-actions">
+        <a href="{{ url_for('interview.progress') }}" class="btn btn-md btn-secondary">Interview Progress Dashboard</a>
+        <div class="form-actions-left">
+          <a href="{{ url_for('interview.journey') }}" class="btn btn-md btn-secondary">7-Day Placement Plan</a>
+          <a href="{{ url_for('interview.dashboard') }}" class="btn btn-lg btn-primary btn-glow">Start New Mock Interview</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

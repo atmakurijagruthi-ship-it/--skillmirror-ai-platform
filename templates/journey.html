@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>My Growth Journey — SkillMirror</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-indigo"></div>
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-violet"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- Navigation Bar -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand" aria-label="SkillMirror Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="3.5" width="7.5" height="17" rx="3.75" stroke="currentColor" stroke-width="2" />
+            <rect x="14" y="3.5" width="7.5" height="17" rx="3.75" stroke="url(#mirrorGradJny)" stroke-width="2" />
+            <line x1="12" y1="2" x2="12" y2="22" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="2 2" />
+            <defs>
+              <linearGradient id="mirrorGradJny" x1="14" y1="3.5" x2="21.5" y2="20.5" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#22d3ee" />
+                <stop offset="1" stop-color="#a855f7" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-text">Skill<span class="brand-accent">Mirror</span></span>
+      </a>
+
+      <nav class="nav-links" id="nav-links" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}" class="nav-link">Home</a>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">Dashboard</a>
+        <a href="{{ url_for('progress_dashboard') }}" class="nav-link">Progress</a>
+        <a href="{{ url_for('growth_journey') }}" class="nav-link active">Growth Journey</a>
+        <a href="{{ url_for('achievements.achievements_page') }}" class="nav-link">Achievements</a>
+        <a href="{{ url_for('auth.profile') }}" class="nav-link">Profile</a>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-secondary nav-cta">Log Out</a>
+      </nav>
+
+      <div class="nav-right-tools">
+        <a href="#notifications-panel" class="notif-bell-btn" aria-label="View notifications">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+          </svg>
+          <span class="notif-count-badge" id="notif-bell-badge" {% if journey.unread_count == 0 %}hidden{% endif %}>
+            {{ journey.unread_count }}
+          </span>
+        </a>
+
+        <button
+          class="nav-toggle"
+          id="nav-toggle"
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="nav-links"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-main journey-main">
+    <div class="container journey-container">
+      {% if plan_error %}
+      <div class="form-alert fade-in-up" role="alert">
+        <strong>Error:</strong> {{ plan_error }}
+      </div>
+      {% endif %}
+
+      {% if plan_notice %}
+      <div class="journey-notice fade-in-up" role="status">
+        {{ plan_notice }}
+      </div>
+      {% endif %}
+
+      <!-- Congratulations or Daily Incomplete Banner -->
+      {% if journey.done_today %}
+      <div class="daily-banner banner-congrats fade-in-up">
+        <span class="banner-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 9.5 17 19 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <div>
+          <strong>Congratulations! You completed today's practice.</strong>
+          <span>Your current streak is {{ journey.current_streak }} day{{ '' if journey.current_streak == 1 else 's' }}. Keep it going tomorrow!</span>
+        </div>
+      </div>
+      {% else %}
+      <div class="daily-banner banner-pending fade-in-up">
+        <span class="banner-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </span>
+        <div>
+          <strong>Today's practice is still waiting.</strong>
+          <span>Complete one session today to keep your streak growing! Daily reminder: {{ journey.reminder_settings.reminder_time }}{% if not journey.reminder_settings.enabled %} (paused){% endif %}.</span>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Hero Summary Header -->
+      <section class="journey-hero glass-panel fade-in-up delay-1">
+        <div class="journey-hero-copy">
+          <span class="section-eyebrow">My Growth Journey</span>
+          <h1 class="journey-title">
+            {% if journey.active_plan %}{{ journey.active_plan.title }}{% else %}Build Your Personalized 7-Day Plan{% endif %}
+          </h1>
+          <p class="journey-subtitle">
+            {% if journey.active_plan and journey.active_plan.summary %}
+              {{ journey.active_plan.summary }}
+            {% else %}
+              Generate a tailored 7-day English &amp; communication roadmap powered by Sarvam AI and grounded in your real SkillMirror practice data.
+            {% endif %}
+          </p>
+
+          <div class="motivation-chip">
+            <span class="chip-label">Daily Motivation</span>
+            <span>&ldquo;{{ journey.daily_motivation }}&rdquo;</span>
+          </div>
+
+          <form method="POST" action="{{ url_for('generate_journey_plan') }}" class="generate-plan-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-lg btn-primary btn-glow" id="generate-plan-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+              <span>{% if journey.active_plan %}Regenerate 7-Day Plan{% else %}Generate My 7-Day Plan{% endif %}</span>
+            </button>
+            <a href="{{ url_for('progress_dashboard') }}" class="btn btn-md btn-secondary">View Progress Analytics</a>
+          </form>
+        </div>
+
+        <div class="journey-stats-grid">
+          <div class="jstat-card">
+            <span class="jstat-label">Plan Completion</span>
+            <div class="jstat-value">{{ journey.completion_pct }}<small>%</small></div>
+            <div class="score-track jstat-bar">
+              <div class="score-fill" style="width: {{ journey.completion_pct }}%;"></div>
+            </div>
+            <span class="jstat-meta">{{ journey.completed_count }} of {{ journey.total_days or 7 }} days done</span>
+          </div>
+
+          <div class="jstat-card">
+            <span class="jstat-label">Current Streak</span>
+            <div class="jstat-value">{{ journey.current_streak }}<small>d</small></div>
+            <span class="jstat-meta">{% if journey.done_today %}Practiced today{% else %}Practice today{% endif %}</span>
+          </div>
+
+          <div class="jstat-card">
+            <span class="jstat-label">Overall Improvement</span>
+            <div class="jstat-value">
+              {% if journey.improvement_delta is not none %}
+                {% if journey.improvement_delta > 0 %}+{% endif %}{{ journey.improvement_delta }}<small>/10</small>
+              {% else %}
+                &mdash;
+              {% endif %}
+            </div>
+            <span class="jstat-meta">
+              {% if journey.active_plan and journey.active_plan.baseline_avg_score is not none %}
+                vs {{ journey.active_plan.baseline_avg_score }}/10 baseline
+              {% else %}
+                Needs post-plan eval
+              {% endif %}
+            </span>
+          </div>
+
+          <div class="jstat-card">
+            <span class="jstat-label">Average Score</span>
+            <div class="jstat-value">
+              {% if journey.avg_score is not none %}{{ journey.avg_score }}<small>/10</small>{% else %}&mdash;{% endif %}
+            </div>
+            <span class="jstat-meta">{{ journey.evaluated_sessions }} AI evaluation{{ '' if journey.evaluated_sessions == 1 else 's' }}</span>
+          </div>
+        </div>
+      </section>
+
+      {% if journey.active_plan %}
+      <!-- Today's Highlighted Activity -->
+      {% if journey.today_activity %}
+      <section class="today-card glass-panel reveal">
+        <div class="today-top">
+          <div>
+            <span class="track-tag tag-cyan">
+              {% if journey.completed_count == journey.total_days %}All 7 Days Complete!{% else %}Today's Practice &middot; Day {{ journey.today_activity.day_number }}{% endif %}
+            </span>
+            <h2 class="today-title">{{ journey.today_activity.title }}</h2>
+          </div>
+          <span class="track-tag tag-indigo">Focus: {{ journey.today_activity.focus_skill }}</span>
+        </div>
+
+        <div class="today-body-grid">
+          <div class="today-detail">
+            <span class="question-label">Goal</span>
+            <p>{{ journey.today_activity.goal }}</p>
+          </div>
+          <div class="today-detail">
+            <span class="question-label">Instructions</span>
+            <p>{{ journey.today_activity.instructions }}</p>
+          </div>
+        </div>
+
+        <div class="question-box today-prompt-box">
+          <span class="question-label">Today's Prompt ({{ journey.today_activity.track_title }})</span>
+          <p class="question-text">{{ journey.today_activity.practice_prompt }}</p>
+        </div>
+
+        <div class="today-actions">
+          <a
+            href="{{ url_for('practice', category=journey.today_activity.track_slug, prompt=journey.today_activity.practice_prompt, journey_day=journey.today_activity.id) }}"
+            class="btn btn-lg btn-primary btn-glow"
+          >
+            Start Practice
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <form method="POST" action="{{ url_for('toggle_journey_day', day_id=journey.today_activity.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-md btn-secondary">
+              {% if journey.today_activity.completed %}Mark as Pending{% else %}Mark Day Complete{% endif %}
+            </button>
+          </form>
+        </div>
+      </section>
+      {% endif %}
+
+      <!-- Interactive 7-Day Timeline -->
+      <section class="dash-section">
+        <div class="dash-section-head">
+          <h2>Your 7-Day Timeline</h2>
+          <p>
+            Created {{ journey.active_plan.created_label }}
+            {% if journey.active_plan.focus_areas %}
+              &middot; Targeting: {{ journey.active_plan.focus_areas | join(', ') }}
+            {% else %}
+              &middot; Starter roadmap (updates based on your future evaluations)
+            {% endif %}
+          </p>
+        </div>
+
+        <!-- Horizontal Stepper -->
+        <div class="timeline-stepper" role="tablist" aria-label="7-day plan overview">
+          {% for day in journey.days %}
+          <a
+            href="#day-card-{{ day.day_number }}"
+            class="step-pill {% if day.completed %}step-done{% elif journey.today_activity and day.id == journey.today_activity.id %}step-today{% endif %}"
+            data-day-target="day-card-{{ day.day_number }}"
+          >
+            <span class="step-num">{% if day.completed %}&#10003;{% else %}{{ day.day_number }}{% endif %}</span>
+            <span class="step-label">Day {{ day.day_number }}</span>
+          </a>
+          {% endfor %}
+        </div>
+
+        <div class="journey-days-list">
+          {% for day in journey.days %}
+          <article
+            id="day-card-{{ day.day_number }}"
+            class="day-card glass-panel reveal {% if day.completed %}day-completed{% elif journey.today_activity and day.id == journey.today_activity.id %}day-current{% endif %}"
+          >
+            <div class="day-marker" aria-hidden="true">
+              <span>{% if day.completed %}&#10003;{% else %}{{ day.day_number }}{% endif %}</span>
+            </div>
+
+            <div class="day-content">
+              <div class="day-header">
+                <div>
+                  <div class="day-badges">
+                    <span class="day-number-tag">Day {{ day.day_number }}</span>
+                    <span class="track-tag tag-indigo">{{ day.focus_skill }}</span>
+                    <span class="mode-badge {% if day.track_slug == 'interview-preparation' %}mode-typing{% else %}mode-voice{% endif %}">
+                      {{ day.track_title }}
+                    </span>
+                    {% if day.completed %}
+                    <span class="status-badge badge-strong">Completed{% if day.completed_label %} &middot; {{ day.completed_label }}{% endif %}</span>
+                    {% elif journey.today_activity and day.id == journey.today_activity.id %}
+                    <span class="status-badge badge-developing">Up Next</span>
+                    {% else %}
+                    <span class="status-badge badge-neutral">Pending</span>
+                    {% endif %}
+                  </div>
+                  <h3 class="day-title">{{ day.title }}</h3>
+                </div>
+              </div>
+
+              <div class="day-details-grid">
+                <div>
+                  <span class="detail-label">Goal</span>
+                  <p>{{ day.goal }}</p>
+                </div>
+                <div>
+                  <span class="detail-label">Instructions</span>
+                  <p>{{ day.instructions }}</p>
+                </div>
+              </div>
+
+              <div class="day-prompt-preview">
+                <strong>Practice Prompt:</strong> {{ day.practice_prompt }}
+              </div>
+
+              <div class="day-actions">
+                <a
+                  href="{{ url_for('practice', category=day.track_slug, prompt=day.practice_prompt, journey_day=day.id) }}"
+                  class="btn btn-sm btn-primary"
+                >
+                  Start Practice
+                </a>
+                <form method="POST" action="{{ url_for('toggle_journey_day', day_id=day.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-secondary">
+                    {% if day.completed %}Mark Pending{% else %}Mark Completed{% endif %}
+                  </button>
+                </form>
+              </div>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% else %}
+      <!-- No Plan Yet State -->
+      <section class="glass-panel dash-empty-state reveal">
+        <div class="empty-icon-wrap" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </div>
+        <h2>Ready to start your 7-day journey?</h2>
+        <p>
+          {% if journey.evaluated_sessions > 0 %}
+            We detected {{ journey.evaluated_sessions }} real AI evaluation{{ '' if journey.evaluated_sessions == 1 else 's' }} in your history. Click below to build a custom 7-day plan targeting your actual weakest areas.
+          {% else %}
+            You have no evaluated practice history yet—no problem! Generate a beginner-friendly starter 7-day plan and resume it anytime.
+          {% endif %}
+        </p>
+        <form method="POST" action="{{ url_for('generate_journey_plan') }}" class="generate-plan-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-lg btn-primary btn-glow">Generate My 7-Day Plan</button>
+        </form>
+      </section>
+      {% endif %}
+
+      <!-- Reminders & In-App Notification Center -->
+      <section class="journey-bottom-grid" id="notifications-panel">
+        <article class="reminder-card glass-panel reveal">
+          <span class="section-eyebrow">Daily Practice Reminders</span>
+          <h2>Customize your reminder</h2>
+          <p class="reminder-desc">
+            Choose when SkillMirror sends an in-app nudge if today's practice is still incomplete. Notifications are deduplicated per day.
+          </p>
+
+          <form method="POST" action="{{ url_for('update_journey_reminders') }}" class="reminder-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <label class="form-label" for="reminder-time">Reminder Time</label>
+            <input
+              type="time"
+              id="reminder-time"
+              name="reminder_time"
+              class="reminder-time-input"
+              value="{{ journey.reminder_settings.reminder_time }}"
+              required
+            />
+
+            <label class="toggle-row">
+              <input
+                type="checkbox"
+                name="enabled"
+                {% if journey.reminder_settings.enabled %}checked{% endif %}
+              />
+              <span>Enable daily incomplete-practice reminder</span>
+            </label>
+
+            <button type="submit" class="btn btn-md btn-primary">Save Reminder Settings</button>
+          </form>
+        </article>
+
+        <article class="notif-card glass-panel reveal" id="notif-center" data-api="{{ url_for('get_notifications_api') }}">
+          <div class="notif-card-head">
+            <div>
+              <span class="section-eyebrow">In-App Notifications</span>
+              <h2>Your coaching alerts</h2>
+            </div>
+            <button type="button" class="btn btn-sm btn-secondary" id="mark-all-read-btn">
+              Mark all read
+            </button>
+          </div>
+
+          <div class="notif-list" id="notif-list">
+            {% if journey.notifications %}
+              {% for n in journey.notifications %}
+              <div class="notif-item notif-{{ n.type }} {% if not n.is_read %}notif-unread{% endif %}" data-notif-id="{{ n.id }}">
+                <div class="notif-item-head">
+                  <strong>{{ n.title }}</strong>
+                  <span class="notif-time">{{ n.time_label }}</span>
+                </div>
+                <p>{{ n.message }}</p>
+                {% if not n.is_read %}
+                <button type="button" class="notif-mark-btn" data-id="{{ n.id }}">Mark read</button>
+                {% endif %}
+              </div>
+              {% endfor %}
+            {% else %}
+              <p class="chart-empty">No notifications yet.</p>
+            {% endif %}
+          </div>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p class="footer-brand">
+        <strong>SkillMirror</strong> &mdash; AI-Powered Personal Skill Development Coach
+      </p>
+      <div class="footer-links">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('progress_dashboard') }}">Progress</a>
+        <a href="{{ url_for('growth_journey') }}">Growth Journey</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>Choose Your Practice — SkillMirror</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-indigo"></div>
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-violet"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- Navigation Bar -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand" aria-label="SkillMirror Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="3.5" width="7.5" height="17" rx="3.75" stroke="currentColor" stroke-width="2" />
+            <rect x="14" y="3.5" width="7.5" height="17" rx="3.75" stroke="url(#mirrorGradDash)" stroke-width="2" />
+            <line x1="12" y1="2" x2="12" y2="22" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="2 2" />
+            <defs>
+              <linearGradient id="mirrorGradDash" x1="14" y1="3.5" x2="21.5" y2="20.5" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#22d3ee" />
+                <stop offset="1" stop-color="#a855f7" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-text">Skill<span class="brand-accent">Mirror</span></span>
+      </a>
+
+      <nav class="nav-links" id="nav-links" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}" class="nav-link">Home</a>
+        <a href="{{ url_for('dashboard') }}" class="nav-link active">Dashboard</a>
+        <a href="{{ url_for('progress_dashboard') }}" class="nav-link">Progress</a>
+        <a href="{{ url_for('growth_journey') }}" class="nav-link">Growth Journey</a>
+        <a href="{{ url_for('achievements.achievements_page') }}" class="nav-link">Achievements</a>
+        <a href="{{ url_for('auth.profile') }}" class="nav-link">Profile</a>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-secondary nav-cta">Log Out</a>
+      </nav>
+
+      <button
+        class="nav-toggle"
+        id="nav-toggle"
+        type="button"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+        aria-controls="nav-links"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <div class="container">
+      <div class="section-header fade-in-up">
+        <span class="section-eyebrow">Practice Selection</span>
+        <h1 class="section-title page-title">What would you like to practice today?</h1>
+        <p class="section-description">
+          Select a focused practice track below to open your sample question and
+          draft your response in a distraction-free workspace.
+        </p>
+      </div>
+
+      <div class="track-grid">
+        {% for track in tracks %}
+        <article class="track-card glass-panel fade-in-up delay-{{ loop.index }}">
+          <div class="track-card-top">
+            <div class="feature-icon track-icon {% if track.accent == 'cyan' %}icon-cyan{% else %}icon-indigo{% endif %}" aria-hidden="true">
+              {% if track.slug == 'english-speaking' %}
+              <!-- Microphone / Speaking Icon -->
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" stroke="currentColor" stroke-width="1.8" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8.5 22h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+              {% else %}
+              <!-- Briefcase / Interview Icon -->
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="7" width="18" height="13" rx="2.5" stroke="currentColor" stroke-width="1.8" />
+                <path d="M8.5 7V5.5A2.5 2.5 0 0 1 11 3h2a2.5 2.5 0 0 1 2.5 2.5V7" stroke="currentColor" stroke-width="1.8" />
+                <path d="M3 12.5h18" stroke="currentColor" stroke-width="1.8" stroke-opacity="0.65" />
+                <circle cx="12" cy="12.5" r="1.4" fill="currentColor" />
+              </svg>
+              {% endif %}
+            </div>
+            <span class="track-tag {% if track.accent == 'cyan' %}tag-cyan{% else %}tag-indigo{% endif %}">
+              {{ track.tag }}
+            </span>
+          </div>
+
+          <h2 class="track-title">{{ track.title }}</h2>
+          <p class="track-description">{{ track.description }}</p>
+
+          <div class="track-card-footer">
+            <a
+              href="{% if track.slug == 'interview-preparation' %}{{ url_for('interview.dashboard') }}{% else %}{{ url_for('practice', category=track.slug) }}{% endif %}"
+              class="btn btn-md btn-primary btn-glow track-btn"
+            >
+              {% if track.slug == 'interview-preparation' %}Open Interview Studio{% else %}Start Practice{% endif %}
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+
+      <div class="progress-shortcut glass-panel fade-in-up delay-3">
+        <div>
+          <strong>Track your real growth</strong>
+          <p>View scores over time, typing vs. voice comparison, skill analysis, and practice history.</p>
+        </div>
+        <a href="{{ url_for('progress_dashboard') }}" class="btn btn-md btn-secondary">
+          Open Progress Dashboard
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p class="footer-brand">
+        <strong>SkillMirror</strong> &mdash; AI-Powered Personal Skill Development Coach
+      </p>
+      <div class="footer-links">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('index') }}#about">About</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

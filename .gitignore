@@ -1,0 +1,37 @@
+# Environment and Secrets (never commit real keys)
+.env
+.env.local
+.env.*.local
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# SQLite database files (keep directory placeholder)
+database/*.db
+database/*.db-journal
+database/*.db-wal
+database/*.db-shm
+database/*.sqlite
+database/*.sqlite3
+database/backups/
+database/pg_export/
+
+# Uploaded / recorded audio files (keep directory placeholder)
+static/audio/*
+!static/audio/.gitkeep
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

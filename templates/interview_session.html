@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>Mock Interview — Q{{ q_num }}/{{ total_q }} — SkillMirror</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/interview.css') }}" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-indigo"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('interview.dashboard') }}" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="3.5" width="7.5" height="17" rx="3.75" stroke="currentColor" stroke-width="2" />
+            <rect x="14" y="3.5" width="7.5" height="17" rx="3.75" stroke="url(#mirrorGradIntS)" stroke-width="2" />
+            <line x1="12" y1="2" x2="12" y2="22" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="2 2" />
+            <defs><linearGradient id="mirrorGradIntS" x1="14" y1="3.5" x2="21.5" y2="20.5" gradientUnits="userSpaceOnUse"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+          </svg>
+        </span>
+        <span class="brand-text">Skill<span class="brand-accent">Mirror</span> <span class="int-nav-pill">Interview</span></span>
+      </a>
+      <nav class="nav-links" id="nav-links">
+        <a href="{{ url_for('interview.dashboard') }}" class="nav-link">Studio</a>
+        <a href="{{ url_for('interview.progress') }}" class="nav-link">Interview Progress</a>
+        <a href="{{ url_for('interview.journey') }}" class="nav-link">Placement Plan</a>
+      </nav>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <div class="container int-room-container">
+      <!-- Top Session Progress -->
+      <div class="int-room-meta fade-in-up">
+        <div>
+          <a href="{{ url_for('interview.dashboard') }}" class="back-link">&larr; Back to Interview Studio</a>
+          <h1 class="int-room-title">{{ session['job_role'] }} &middot; {{ session['interview_type'] }} Mock</h1>
+          <p class="int-sc-meta">{{ session['experience_level'] }} &middot; {{ session['difficulty'] }}{% if session['company_name'] %} &middot; Target: {{ session['company_name'] }}{% endif %}</p>
+        </div>
+        <div class="int-progress-dots" aria-label="Question progression">
+          {% for q in questions %}
+          <a
+            href="{{ url_for('interview.session_view', session_id=session['id'], q=q['question_order']) }}"
+            class="q-dot {% if q['question_order'] == q_num %}q-dot-active{% elif q['answered_at'] %}q-dot-done{% endif %}"
+            title="Question {{ q['question_order'] }}"
+          >{{ q['question_order'] }}</a>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if error %}
+      <div class="form-alert fade-in-up" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <!-- AI Interviewer Question Card + TTS -->
+      <section class="int-interviewer-card glass-panel fade-in-up delay-1">
+        <div class="interviewer-top">
+          <div class="interviewer-badges">
+            <span class="track-tag tag-cyan">Question {{ q_num }} of {{ total_q }}</span>
+            <span class="track-tag tag-indigo">{{ current_q['category'] }}</span>
+            <span class="mode-badge mode-typing">{{ current_q['topic_tag'] }}</span>
+          </div>
+          <span class="honesty-pill">
+            {{ current_q['source_label'] }} &middot; {{ current_q['source_date'] }}
+          </span>
+        </div>
+
+        <p class="int-question-text" id="int-question-text">{{ current_q['question_text'] }}</p>
+
+        <div class="tts-bar">
+          <button
+            type="button"
+            id="tts-play-btn"
+            class="btn btn-md btn-secondary"
+            data-endpoint="{{ url_for('interview.api_tts') }}"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span id="tts-btn-label">Play Question Audio (AI Voice)</span>
+          </button>
+          <audio id="tts-audio-player" class="tts-audio" controls hidden></audio>
+          <span id="tts-status" class="tts-status"></span>
+        </div>
+      </section>
+
+      <!-- Answer Recording (Independent Saaras STT) + Editable Transcript -->
+      <section class="practice-card glass-panel fade-in-up delay-2">
+        <div class="voice-recorder-panel">
+          <div class="voice-header-row">
+            <div>
+              <span class="question-label">Mock Interview Answer</span>
+              <p class="voice-hint">Record your spoken answer (up to 30s) via Sarvam Saaras STT, then edit before submitting — or type directly.</p>
+            </div>
+            <div class="voice-controls">
+              <span class="voice-timer" id="int-record-timer">00:00 / 00:30</span>
+              <button type="button" id="int-record-btn" class="btn btn-md record-btn" data-endpoint="{{ url_for('interview.api_transcribe') }}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" stroke="currentColor" stroke-width="2"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <span>Record Answer</span>
+              </button>
+            </div>
+          </div>
+          <div class="voice-status status-idle" id="int-voice-status" role="status">
+            <span class="status-dot"></span>
+            <span id="int-voice-status-text">Ready to record your interview answer.</span>
+          </div>
+          <audio id="int-voice-preview" class="voice-preview" controls {% if not audio_url %}hidden{% endif %} {% if audio_url %}src="{{ audio_url }}"{% endif %}></audio>
+        </div>
+
+        <form method="POST" action="{{ url_for('interview.submit_answer', session_id=session['id'], question_id=current_q['id']) }}" class="int-answer-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="audio_filename" id="int-audio-filename" value="{{ current_q['audio_filename'] or '' }}" />
+          <input type="hidden" name="duration_seconds" id="int-duration-seconds" value="" />
+          <div class="form-group">
+            <div class="label-row">
+              <label for="int-answer-input" class="form-label">Your Answer (Editable Transcript)</label>
+              <span class="word-counter" id="int-word-counter">0 words</span>
+            </div>
+            <textarea
+              id="int-answer-input"
+              name="answer"
+              class="answer-textarea"
+              rows="7"
+              placeholder="Speak above or type your technical / behavioral answer here..."
+              required
+            >{{ current_q['student_answer'] or '' }}</textarea>
+          </div>
+          <div class="form-actions">
+            <span class="int-answered-note">{{ answered_count }} of {{ total_q }} answered</span>
+            <button type="submit" class="btn btn-lg btn-primary btn-glow" id="int-submit-btn">
+              <span>{% if evaluation %}Re-Evaluate Answer{% else %}Submit &amp; Evaluate Answer{% endif %}</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Evaluation Error -->
+      {% if current_q['evaluation_error'] %}
+      <div class="form-alert fade-in-up" role="alert">
+        <strong>Evaluation Error:</strong> {{ current_q['evaluation_error'] }}
+      </div>
+      {% endif %}
+
+      <!-- Interview-Specific 7-Dimension Evaluation -->
+      {% if evaluation %}
+      <section class="practice-card glass-panel int-eval-card fade-in-up">
+        <div class="int-eval-top">
+          <div>
+            <span class="section-eyebrow">Interview Evaluation</span>
+            <h2>Question {{ q_num }} Assessment</h2>
+          </div>
+          <div class="int-big-score">
+            {% if evaluation.overall_score is not none %}{{ evaluation.overall_score }}<small>/10</small>{% else %}&mdash;{% endif %}
+          </div>
+        </div>
+
+        <div class="overall-card">
+          <span class="question-label">Hiring Interviewer Summary</span>
+          <p class="overall-text">{{ evaluation.overall_feedback }}</p>
+        </div>
+
+        <div class="criteria-grid int-criteria-grid">
+          {% for c in evaluation.criteria %}
+          <article class="criterion-card">
+            <div class="criterion-top">
+              <h3>{{ c.label }}</h3>
+              {% if c.score is not none %}<span class="criterion-score">{{ c.score }}<small>/10</small></span>{% endif %}
+            </div>
+            {% if c.score is not none %}
+            <div class="score-track"><div class="score-fill" style="width: {{ c.score * 10 }}%;"></div></div>
+            {% endif %}
+            <p class="criterion-feedback">{{ c.feedback }}</p>
+          </article>
+          {% endfor %}
+        </div>
+
+        <div class="insights-grid">
+          <article class="insight-card insight-mistakes">
+            <h3>Mistakes</h3>
+            {% if evaluation.mistakes %}
+            <ul>{% for m in evaluation.mistakes %}<li>{{ m }}</li>{% endfor %}</ul>
+            {% else %}<p class="empty-note">No major mistakes flagged.</p>{% endif %}
+          </article>
+          <article class="insight-card insight-suggestions">
+            <h3>Missing Points</h3>
+            {% if evaluation.missing_points %}
+            <ul>{% for m in evaluation.missing_points %}<li>{{ m }}</li>{% endfor %}</ul>
+            {% else %}<p class="empty-note">Key points covered.</p>{% endif %}
+          </article>
+          <article class="insight-card insight-strengths">
+            <h3>Suggested Improvements</h3>
+            {% if evaluation.suggested_improvements %}
+            <ul>{% for m in evaluation.suggested_improvements %}<li>{{ m }}</li>{% endfor %}</ul>
+            {% else %}<p class="empty-note">No extra suggestions returned.</p>{% endif %}
+          </article>
+        </div>
+
+        {% if evaluation.strong_sample_answer %}
+        <div class="coaching-card sample-card">
+          <span class="question-label label-violet">Strong Sample Answer</span>
+          <p class="coaching-text">{{ evaluation.strong_sample_answer }}</p>
+        </div>
+        {% endif %}
+
+        <div class="int-next-row">
+          {% if q_num < total_q %}
+          <a href="{{ url_for('interview.session_view', session_id=session['id'], q=q_num + 1) }}" class="btn btn-lg btn-primary btn-glow">
+            Next Question ({{ q_num + 1 }}/{{ total_q }}) &rarr;
+          </a>
+          {% endif %}
+          <a href="{{ url_for('interview.session_report', session_id=session['id']) }}" class="btn btn-md {% if q_num == total_q %}btn-primary btn-glow{% else %}btn-secondary{% endif %}">
+            {% if q_num == total_q %}View Completion Report &rarr;{% else %}View Interim Report{% endif %}
+          </a>
+        </div>
+      </section>
+      {% elif q_num < total_q or answered_count == total_q %}
+      <div class="int-next-row-plain">
+        {% if q_num < total_q %}
+        <a href="{{ url_for('interview.session_view', session_id=session['id'], q=q_num + 1) }}" class="btn btn-sm btn-secondary">Skip to Question {{ q_num + 1 }} &rarr;</a>
+        {% endif %}
+        {% if answered_count > 0 %}
+        <a href="{{ url_for('interview.session_report', session_id=session['id']) }}" class="btn btn-sm btn-secondary">View Completion Report</a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/interview.js') }}"></script>
+</body>
+</html>
