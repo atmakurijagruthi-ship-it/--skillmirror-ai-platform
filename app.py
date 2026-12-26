@@ -40,7 +40,7 @@ from sarvamai.errors import (
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import get_config
-from db import close_db as db_close_db, get_db as db_get_db
+from db import DB_ERRORS, close_db as db_close_db, get_db as db_get_db, insert_returning_id, is_postgres
 from migrations.runner import run_pending_migrations
 from auth import (
     api_login_required,
@@ -1253,9 +1253,10 @@ def practice(category):
             except SarvamEvaluationError as exc:
                 evaluation_error = str(exc)
 
-            # Always preserve the student's real answer, question, and optional audio in SQLite.
+            # Always preserve the student's real answer, question, and optional audio in DB.
             db = get_db()
-            cursor = db.execute(
+            new_session_id = insert_returning_id(
+                db,
                 """
                 INSERT INTO practice_sessions (
                     user_id, skill_name, notes, audio_filename, question,
@@ -1275,7 +1276,6 @@ def practice(category):
                     duration_seconds,
                 ),
             )
-            new_session_id = cursor.lastrowid
 
             # Mark day complete only if it belongs to the signed-in user's plan.
             if journey_day_id is not None:
@@ -2443,7 +2443,8 @@ def generate_journey_plan():
 
     # Deactivate prior plans for THIS user only.
     db.execute("UPDATE learning_plans SET is_active = 0 WHERE user_id = ? AND is_active = 1", (uid,))
-    cursor = db.execute(
+    plan_id = insert_returning_id(
+        db,
         """
         INSERT INTO learning_plans (user_id, title, summary, focus_areas_json, baseline_avg_score, ai_model, is_active)
         VALUES (?, ?, ?, ?, ?, ?, 1)
@@ -2457,7 +2458,6 @@ def generate_journey_plan():
             generated["model"],
         ),
     )
-    plan_id = cursor.lastrowid
 
     for day in generated["days"]:
         db.execute(
@@ -2664,9 +2664,15 @@ def health_check():
     try:
         db = get_db()
         db.execute("SELECT 1").fetchone()
-        journal_mode = db.execute("PRAGMA journal_mode;").fetchone()[0]
-        fk_enabled = bool(db.execute("PRAGMA foreign_keys;").fetchone()[0])
-        schema_version = db.execute("PRAGMA user_version;").fetchone()[0]
+        if is_postgres(db):
+            journal_mode = "mvcc"
+            fk_enabled = True
+            row = db.execute("SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations;").fetchone()
+            schema_version = int(row[0]) if row else 0
+        else:
+            journal_mode = db.execute("PRAGMA journal_mode;").fetchone()[0]
+            fk_enabled = bool(db.execute("PRAGMA foreign_keys;").fetchone()[0])
+            schema_version = db.execute("PRAGMA user_version;").fetchone()[0]
         return (
             jsonify(
                 {
@@ -2681,8 +2687,8 @@ def health_check():
             ),
             200,
         )
-    except sqlite3.Error as exc:
-        app.logger.error("SQLite health check failed: %s", exc)
+    except DB_ERRORS as exc:
+        app.logger.error("Database health check failed: %s", type(exc).__name__)
         return jsonify({"status": "error", "database": "disconnected"}), 500
 
 
@@ -2719,23 +2725,24 @@ def serve_protected_audio(filename):
     return resp
 
 
-# Initialize auth, English Speaking, and independent Interview Preparation tables.
-init_auth_db(app.config["DATABASE_PATH"])
-init_db()
-
 from interview import init_interview_db, interview_bp
-init_interview_db(app.config["DATABASE_PATH"])
-app.register_blueprint(interview_bp)
-
 from achievements import achievements_bp, init_achievements_db, sync_user_achievements
-init_achievements_db(app.config["DATABASE_PATH"])
+
+app.register_blueprint(interview_bp)
 app.register_blueprint(achievements_bp)
 
-# Run versioned non-destructive SQLite migrations (with automatic backup when pending).
-run_pending_migrations(app.config["DATABASE_PATH"], auto_backup=True)
-
-# Add non-destructive indexes on user_id and lookup columns (safe to re-run).
-ensure_isolation_indexes(app.config["DATABASE_PATH"])
+# Initialize database schema according to active backend (PostgreSQL / Neon vs SQLite dev).
+os.makedirs(app.config["AUDIO_UPLOAD_FOLDER"], exist_ok=True)
+if app.config.get("DATABASE_BACKEND") == "postgresql":
+    from migrations.postgres_schema import init_postgres_db
+    init_postgres_db(app.config["DATABASE_URL"])
+else:
+    init_auth_db(app.config["DATABASE_PATH"])
+    init_db()
+    init_interview_db(app.config["DATABASE_PATH"])
+    init_achievements_db(app.config["DATABASE_PATH"])
+    run_pending_migrations(app.config["DATABASE_PATH"], auto_backup=True)
+    ensure_isolation_indexes(app.config["DATABASE_PATH"])
 
 
 if __name__ == "__main__":

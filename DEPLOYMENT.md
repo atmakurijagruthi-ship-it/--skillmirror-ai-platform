@@ -69,8 +69,17 @@ A ready-to-use `Procfile` is included for platforms such as Render, Railway, or 
   .\venv\Scripts\python.exe scripts/backup_db.py backup --label pre_deploy
   ```
 - SQLite runs in `WAL` mode with `foreign_keys=ON` and versioned migrations (`schema_migrations`, `PRAGMA user_version = 1`).
-- For multi-instance horizontal scaling, migrate to PostgreSQL using `scripts/pg_migrate_export.py` and configure `DATABASE_URL`.
-- Store `database/` and `static/audio/` on a persistent volume (not ephemeral container storage).
+- **Using Neon PostgreSQL:**
+  1. Set `DATABASE_URL` to your Neon pooled connection string:
+     ```env
+     DATABASE_URL=postgresql://<user>:<password>@<endpoint>-pooler.<region>.aws.neon.tech/<dbname>?sslmode=require
+     ```
+  2. Migrate existing SQLite records safely (source SQLite stays untouched):
+     ```powershell
+     .\venv\Scripts\python.exe scripts/migrate_sqlite_to_postgres.py
+     ```
+  3. Restart the app — `db.py` automatically switches to Neon PostgreSQL (`prepare_threshold=None`, TLS `sslmode=require`) and `GET /health` reports `"database_backend": "postgresql"`.
+- Store `database/` (if using SQLite) and `static/audio/` on a persistent volume (not ephemeral container storage).
 
 ## 6. Remaining Operational Recommendations
 

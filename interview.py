@@ -25,7 +25,7 @@ import sqlite3
 import uuid
 
 import httpx
-from db import get_db as db_get_db
+from db import get_db as db_get_db, insert_returning_id
 from flask import (
     Blueprint,
     Response,
@@ -1115,7 +1115,8 @@ def start_mock_interview():
         return redirect(url_for("interview.dashboard", error=str(exc)))
 
     db = _get_db()
-    cur = db.execute(
+    session_id = insert_returning_id(
+        db,
         """
         INSERT INTO interview_sessions (
             user_id, job_role, company_name, experience_level, interview_type,
@@ -1125,7 +1126,6 @@ def start_mock_interview():
         """,
         (uid, job_role, company_name or None, experience_level, interview_type, difficulty, len(questions)),
     )
-    session_id = cur.lastrowid
 
     for idx, q in enumerate(questions, start=1):
         db.execute(
@@ -1561,14 +1561,14 @@ def generate_journey():
 
     focus_topics = [w["topic"] for w in analytics["weak_topics"][:3]]
     db.execute("UPDATE interview_plans SET is_active = 0 WHERE user_id = ? AND is_active = 1", (uid,))
-    cur = db.execute(
+    plan_id = insert_returning_id(
+        db,
         """
         INSERT INTO interview_plans (user_id, job_role, experience_level, title, summary, focus_topics_json, baseline_score, ai_model, is_active)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
         """,
         (uid, job_role, experience_level, generated["title"], generated["summary"], json.dumps(focus_topics), analytics["overall_avg"], generated["model"]),
     )
-    plan_id = cur.lastrowid
     for d in generated["days"]:
         db.execute(
             """

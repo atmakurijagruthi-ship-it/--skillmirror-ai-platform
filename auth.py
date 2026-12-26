@@ -27,7 +27,7 @@ import threading
 import time
 from urllib.parse import urlparse
 
-from db import get_db as db_get_db
+from db import get_db as db_get_db, insert_returning_id
 
 from flask import (
     Blueprint,
@@ -452,14 +452,14 @@ def register():
                 error = "An account with this email already exists. Please log in instead."
             else:
                 pw_hash = generate_password_hash(password, method="scrypt")
-                cur = db.execute(
+                new_uid = insert_returning_id(
+                    db,
                     """
                     INSERT INTO users (full_name, email, password_hash)
                     VALUES (?, ?, ?)
                     """,
                     (full_name, email, pw_hash),
                 )
-                new_uid = cur.lastrowid
                 _seed_user_reminders(db, new_uid)
                 db.commit()
 
